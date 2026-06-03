@@ -1,0 +1,316 @@
+openapi: 3.0.3
+info:
+  title: Gartner Research Document Manager API
+  description: REST API for storing, retrieving, and searching Gartner research document metadata.
+  version: 1.0.0
+servers:
+  - url: https://fsyhflostbduxprbtwjc.supabase.co/functions/v1
+    description: Production
+security:
+  - BearerAuth: []
+paths:
+  /documents:
+    get:
+      summary: List documents
+      description: Retrieve a paginated list of documents with optional filtering and sorting.
+      parameters:
+        - name: category
+          in: query
+          schema:
+            type: string
+          description: Filter by category (e.g. Magic Quadrant, Market Guide)
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [active, archived]
+          description: Filter by status
+        - name: author
+          in: query
+          schema:
+            type: string
+          description: Filter by author name (array contains match)
+        - name: tag
+          in: query
+          schema:
+            type: string
+          description: Filter by tag (array contains match)
+        - name: search
+          in: query
+          schema:
+            type: string
+          description: Search by title (case-insensitive partial match)
+        - name: date_from
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter documents published on or after this date
+        - name: date_to
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Filter documents published on or before this date
+        - name: sort_by
+          in: query
+          schema:
+            type: string
+            default: created_at
+          description: Column to sort by
+        - name: sort_order
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+          description: Sort direction
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+          description: Page number
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            default: 20
+          description: Items per page
+      responses:
+        "200":
+          description: Paginated list of documents
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Document"
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  per_page:
+                    type: integer
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      summary: Create a document
+      description: Create a new document metadata entry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentCreate"
+      responses:
+        "201":
+          description: Document created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /documents/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Document UUID
+    get:
+      summary: Get a document
+      description: Retrieve a single document by ID.
+      responses:
+        "200":
+          description: Document details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      summary: Update a document
+      description: Update an existing document's metadata.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentUpdate"
+      responses:
+        "200":
+          description: Document updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      summary: Delete a document
+      description: Remove a document by ID.
+      responses:
+        "200":
+          description: Document deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+        publication_date:
+          type: string
+          format: date
+          nullable: true
+        category:
+          type: string
+        summary:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        gartner_id:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, archived]
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required: [id, title, authors, category, tags, status, created_at, updated_at]
+    DocumentCreate:
+      type: object
+      properties:
+        title:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+          default: []
+        publication_date:
+          type: string
+          format: date
+          nullable: true
+          default: ""
+        category:
+          type: string
+          default: Other
+        summary:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+          default: []
+        gartner_id:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, archived]
+          default: active
+      required: [title]
+    DocumentUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        authors:
+          type: array
+          items:
+            type: string
+        publication_date:
+          type: string
+          format: date
+          nullable: true
+        category:
+          type: string
+        summary:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        gartner_id:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum: [active, archived]
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
